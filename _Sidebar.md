@@ -1,11 +1,11 @@
-[[REST API Documentation]]
-- [[Register|register]]
-- [[Login|login]]
-- [[View User Details|view-user-details]]
-- [[Update User Details|update-user-details]]
-- [[Logout|logout]]
-- [[Make new appointment|make-new-appointment]]
-- [[Get appointment's attachment|get-appointments-attachment]]
-- [[Update Appointment Status (by Consultant)|update-appointment-status-by-consultant]]
-- [[Get Details of Appointment|get-details-of-appointment]]
-- [[Get Details of Appointment|get-details-of-appointment-1]]
+[REST API Documentation](#rest-api-documentation)
+- [Register](#register)
+- [Login](#login)
+- [View User Details](#view-user-details)
+- [Update User Details](#update-user-details)
+- [Logout](#logout)
+- [Make new appointment](#make-new-appointment)
+- [Get appointment's attachment](#get-appointments-attachment)
+- [Update Appointment Status (by Consultant)](#update-appointment-status-by-consultant)
+- [Get Details of Appointment](#get-details-of-appointment)
+- [Get List of Appointments](#get-details-of-appointment-1)
