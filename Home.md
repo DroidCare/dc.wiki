@@ -4,8 +4,17 @@ For CZ2006 Software Engineering project at Nanyang Technological University (A.Y
 
 Front-end Android app can be found at [DroidCare](https://github.com/DroidCare/DroidCare)
 
-## Dependency
+## Dependency (via Composer)
 * [klein.php](https://github.com/chriso/klein.php)
+* [PHPMailer](https://github.com/PHPMailer/PHPMailer)
+
+## Installation
+0. Assumptions: PHP, Apache, MySQL have been set up.
+1. Clone (download) this project
+2. On the project's folder, run `php composer.phar update`
+3. Set-up database: run the SQL provided `dc.sql` OR import `dc.sql` to phpmyadmin.
+4. Done: access via REST API to `http://localhost/[PATH_TO_YOUR_PROJECT]/`
+  - Example: Login via `POST http://localhost/[PATH_TO_YOUR_PROJECT]/user/login`
 
 ## REST API Documentation
 All return values are in JSON string format, with two keys:
@@ -14,7 +23,7 @@ All return values are in JSON string format, with two keys:
 
 ### Request URL
 ```
-https://dc.kenrick95.org/
+http://dc.kenrick95.org/
 ```
 or
 ```
@@ -72,6 +81,7 @@ POST /user/
 #### Return
 * `status`: `0` on success, `-1` otherwise
 * `message`: array of error messages; or object containing the data:
+  * `id`: user id
   * `email`
   * `full_name`
   * `address`
@@ -126,16 +136,15 @@ POST /appointment/new
 #### Parameters
 | Name              | Type   | Description
 | ----------------- | ------ | -----------
-| `patient_id`      | `string` |
-| `consultant_id`   | `string` |
-| `date_time`       | `string` | YYYY-MM-DD HH:mm:SS; `Y-M-D H:i:s`
-| `health_issue`    | `string` |
+| `patient_id`      | `integer` | (Optional) User id of type 'patient'. If not set, user id used is from the session, i.e. current logged in user. 
+| `consultant_id`   | `integer` | User id of type 'consultant'
+| `date_time`       | `string` | YYYY-MM-DD HH:mm:SS; `Y-M-D H:i:s`; should be multiple of 30 minutes
+| `health_issue`    | `string` | Text describing the health issue
 | `attachment`      | `string` | File: png, jpg, gif. stored as `attachment_paths`: for 'follow-up' type; uploaded image inaccessible directly, must be routed via API `/appointment/attachment/[s:attachment_id]`
-| `type`            | `string` | '`follow-up`', or '`referral`'
+| `typ(Optional) User id. If not set, user id used is from the session, i.e. current logged in user.e`            | `string` | '`follow-up`', or '`referral`'
 | `referrer_name`   | `string` | may be `NULL` if `type` is not '`referral`'
 | `referrer_clinic` | `string` | may be `NULL` if `type` is not '`referral`'
-| `previous_id`     | `string` | may be `NULL` if `type` is not '`follow-up`'
-| `remarks`         | `string` | (Optional)
+| `previous_id`     | `integer` | may be `NULL` if `type` is not '`follow-up`'
 | `session_id`      | `string` | Session id, returned from `/user/login`
 
 #### Return
@@ -187,8 +196,10 @@ POST /appointment/[i:id]
 #### Return
 * `status`: 0 on success, -1 otherwise
 * `message`: array of error messages; or object containing the data:
-  * `patient_id` 
-  * `consultant_id` 
+  * `patient_id`
+  * `patient_name`
+  * `consultant_id`
+  * `consultant_name`
   * `date_time` 
   * `health_issue` 
   * `attachment_paths` 
@@ -199,7 +210,7 @@ POST /appointment/[i:id]
   * `remarks`
   * `status`
 
-### Get Details of Appointment
+### Get List of Appointments
 ```
 POST /appointment/user/[i:id]
 POST /appointment/user
@@ -218,14 +229,91 @@ List down appointments:
 #### Return
 * `status`: 0 on success, -1 otherwise
 * `message`: array of error messages; or array of objects containing the data:
-  * `patient_id` 
-  * `consultant_id` 
-  * `date_time` 
-  * `health_issue` 
-  * `attachment_paths` 
-  * `type` 
-  * `referrer_name` 
+  * `id`: appointment id
+  * `patient_id`
+  * `patient_name`
+  * `consultant_id`
+  * `consultant_name`
+  * `date_time`
+  * `health_issue`
+  * `attachment_paths`
+  * `type`
+  * `referrer_name`
   * `referrer_clinic` 
   * `previous_id` 
   * `remarks`
   * `status`
+
+### Cancel Appointment (by Patient)
+```
+POST appointment/cancel
+```
+
+#### Parameters
+| Name              | Type   | Description
+| ----------------- | ------ | -----------
+| `id`              | `integer` | Appointment id
+| `session_id`      | `string` | Session id, returned from `/user/login`
+
+#### Return
+* `status`: `0` on success, `-1` otherwise
+* `message`: array of success/error messages
+
+### Edit Appointment
+```
+POST /appointment/edit
+```
+
+#### Parameters
+| Name              | Type   | Description
+| ----------------- | ------ | -----------
+| `id`              | `integer` | Appointment id
+| `patient_id`      | `integer` | (Optional) User id of type 'patient' . If not set, user id used is from the session, i.e. current logged in user.
+| `consultant_id`   | `integer` | User id of type 'consultant'
+| `date_time`       | `string` | YYYY-MM-DD HH:mm:SS; `Y-M-D H:i:s`
+| `health_issue`    | `string` | Text describing the health issue
+| `session_id`      | `string` | Session id, returned from `/user/login`
+
+#### Return
+* `status`: 0 on success, -1 otherwise
+* `message`: array of error/success messages
+
+### Get consultant's unavailable time slot
+```
+GET appointment/timeslot/[i:user_id]
+```
+
+#### Parameters
+| Name              | Type   | Description
+| ----------------- | ------ | -----------
+| `user_id`         | `integer` | User id, should be of 'consultant' type
+
+#### Return
+* `status`: `0` on success, `-1` otherwise
+* `message`: array of error messages; if success, array of date_time representing consultant's **UNAVAILABLE** time slot.
+
+### Get list of consultant
+```
+GET /user/consultant
+```
+
+#### Parameters
+none
+
+#### Return
+* `status`: `0` on success, `-1` otherwise
+* `message`: array of error messages; or array of objects containing the data:
+  * `id`: user id of consultant
+  * `full_name`
+
+### Forget password
+```
+POST /user/forget
+```
+
+#### Parameters
+* `email`
+
+#### Return
+* `status`: 0 on success, -1 otherwise
+* `message`: array of error/success messages
