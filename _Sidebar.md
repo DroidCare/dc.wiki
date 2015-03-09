@@ -14,3 +14,5 @@
 - [Get consultant's unavailable time slot](#get-consultants-unavailable-time-slot)
 - [Get list of consultant](#get-list-of-consultant)
 - [Forget password](#forget-password)
+- [Reset password](#reset-password)
+- [Notify patient on appointment](#notify-patient-on-appointment)
