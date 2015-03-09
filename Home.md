@@ -42,10 +42,11 @@ POST /user/register
 | `password`        | `string` | User's password, 6-32 character long
 | `full_name`       | `string` | User's full name
 | `address`         | `string` | User's address
-| `gender`          | `string` | "`Male`" or "`Female`"
+| `gender`          | `string` | "`male`" or "`female`"
 | `passport_number` | `string` | User's passport number
 | `nationality`     | `string` | User's nationality
 | `date_of_birth`   | `string` | Date of Birth, in `YYYY-MM-DD` format.
+| `notification`    | `string` | Notification preference: "`local`", "`email`", "`sms`", or "`all`"
 
 #### Return
 * `status`: `0` on success, `-1` otherwise
@@ -89,6 +90,7 @@ POST /user/
   * `passport_number`
   * `nationality`
   * `date_of_birth`
+  * `notification`
   * `type`
 
 ### Update User Details
@@ -108,6 +110,7 @@ POST /user/update
 | `passport_number` | `string` | User's passport number
 | `nationality`     | `string` | User's nationality
 | `date_of_birth`   | `string` | Date of Birth, in `YYYY-MM-DD` format.
+| `notification`    | `string` | Notification preference: "`local`", "`email`", "`sms`", or "`all`"
 | `session_id`      | `string` | Session id, returned from `/user/login`
 
 #### Return
@@ -140,8 +143,8 @@ POST /appointment/new
 | `consultant_id`   | `integer` | User id of type 'consultant'
 | `date_time`       | `string` | YYYY-MM-DD HH:mm:SS; `Y-M-D H:i:s`; should be multiple of 30 minutes
 | `health_issue`    | `string` | Text describing the health issue
-| `attachment`      | `string` | File: png, jpg, gif. stored as `attachment_paths`: for 'follow-up' type; uploaded image inaccessible directly, must be routed via API `/appointment/attachment/[s:attachment_id]`
-| `typ(Optional) User id. If not set, user id used is from the session, i.e. current logged in user.e`            | `string` | '`follow-up`', or '`referral`'
+| `attachment`      | `string` | Base64-encoded string of the image, may be `NULL` if `type` is not '`follow-up`'
+| `type`            | `string` | '`follow-up`', '`referral`', or '`normal`'
 | `referrer_name`   | `string` | may be `NULL` if `type` is not '`referral`'
 | `referrer_clinic` | `string` | may be `NULL` if `type` is not '`referral`'
 | `previous_id`     | `integer` | may be `NULL` if `type` is not '`follow-up`'
@@ -153,17 +156,19 @@ POST /appointment/new
 
 ### Get appointment's attachment
 ```
-GET /appointment/attachment/[s:attachment_id]
+GET /appointment/attachment/[i:id]
 ```
 
 #### Parameters
 | Name              | Type   | Description
 | ----------------- | ------ | -----------
-| `attachment_id`   | `string`  | Appointment's attachment id, returned from `/appointment/[i:id]` or `/appointment/user` at `attachment_paths` field
+| `id`              | `integer` | Appointment id.
 
 #### Return
-* `status`: `0` on success, `-1` otherwise
-* `message`: array of error messages; if success, base-64 encoded string of the image file
+* On success, image stream; **NOTE:** there is no usual status/message return.
+* On error
+  * `status`: -1
+  * `message`: array of error/success messages
 
 ### Update Appointment Status (by Consultant)
 ```
@@ -202,7 +207,7 @@ POST /appointment/[i:id]
   * `consultant_name`
   * `date_time` 
   * `health_issue` 
-  * `attachment_paths` 
+  * `attachment`
   * `type` 
   * `referrer_name` 
   * `referrer_clinic` 
@@ -236,7 +241,6 @@ List down appointments:
   * `consultant_name`
   * `date_time`
   * `health_issue`
-  * `attachment_paths`
   * `type`
   * `referrer_name`
   * `referrer_clinic` 
@@ -278,19 +282,20 @@ POST /appointment/edit
 * `status`: 0 on success, -1 otherwise
 * `message`: array of error/success messages
 
-### Get consultant's unavailable time slot
+### Get consultant's available time slot
 ```
-GET appointment/timeslot/[i:user_id]
+GET appointment/timeslot/[i:user_id]/[s:date]
 ```
 
 #### Parameters
 | Name              | Type   | Description
 | ----------------- | ------ | -----------
-| `user_id`         | `integer` | User id, should be of 'consultant' type
+| `user_id`         | `integer` | user id, should be of 'consultant'-type
+| `date`            | `string` | YYYY-MM-DD (`Y-m-d`)
 
 #### Return
 * `status`: `0` on success, `-1` otherwise
-* `message`: array of error messages; if success, array of date_time representing consultant's **UNAVAILABLE** time slot.
+* `message`: array of error messages; if success, array of date_time representing **time start** of consultant's **AVAILABLE** time slot.
 
 ### Get list of consultant
 ```
@@ -312,7 +317,39 @@ POST /user/forget
 ```
 
 #### Parameters
-* `email`
+| Name              | Type   | Description
+| ----------------- | ------ | -----------
+| `email`           | `string` | user email
+
+#### Return
+* `status`: 0 on success, -1 otherwise
+* `message`: array of error/success messages
+
+### Reset password
+```
+GET /user/reset/[s:password_token]
+```
+Users are expected to access this URL from e-mail sent by `/user/forget`
+
+#### Parameters
+| Name              | Type   | Description
+| ----------------- | ------ | -----------
+| `password_token`  | `string` | Generated from `/user/forget` and sent to user's e-mail
+
+#### Return
+* `status`: 0 on success, -1 otherwise
+* `message`: array of error/success messages
+
+### Notify patient on appointment
+```
+POST /appointment/notify
+```
+
+#### Parameters
+| Name              | Type   | Description
+| ----------------- | ------ | -----------
+| `id`              | `integer` | appointment id, which appointment to be notified
+| `session_id`      | `string` | Session id, returned from `/user/login`
 
 #### Return
 * `status`: 0 on success, -1 otherwise
