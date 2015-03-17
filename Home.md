@@ -8,18 +8,20 @@ Front-end Android app can be found at [DroidCare](https://github.com/DroidCare/D
 * [klein.php](https://github.com/chriso/klein.php)
 * [PHPMailer](https://github.com/PHPMailer/PHPMailer)
 
-## Installation
+## Local Installation
 0. Assumptions: PHP, Apache, MySQL have been set up.
 1. Clone (download) this project
 2. On the project's folder, run `php composer.phar update`
 3. Set-up database: run the SQL provided `dc.sql` OR import `dc.sql` to phpmyadmin.
-4. Done: access via REST API to `http://localhost/[PATH_TO_YOUR_PROJECT]/`
+4. Change configurations at `config.php` (especially database configuration)
+5. Done: access via REST API to `http://localhost/[PATH_TO_YOUR_PROJECT]/`
   - Example: Login via `POST http://localhost/[PATH_TO_YOUR_PROJECT]/user/login`
 
 ## REST API Documentation
 All return values are in JSON string format, with two keys:
 * `status`: `0` on success, `-1` otherwise
 * `message`: contains the error/success messages or data requested
+**Note**: "`REQUEST`"-type request accepts both `POST` and `GET`.
 
 ### Request URL
 ```
@@ -47,6 +49,7 @@ POST /user/register
 | `nationality`     | `string` | User's nationality
 | `date_of_birth`   | `string` | Date of Birth, in `YYYY-MM-DD` format.
 | `notification`    | `string` | Notification preference: "`local`", "`email`", "`sms`", or "`all`"
+| `location`        | `string` | User's country location
 
 #### Return
 * `status`: `0` on success, `-1` otherwise
@@ -86,12 +89,14 @@ POST /user/
   * `email`
   * `full_name`
   * `address`
-  * `gender`
+  * `gender`: 'male', or 'female'
   * `passport_number`
   * `nationality`
   * `date_of_birth`
-  * `notification`
-  * `type`
+  * `notification`: 'local', 'email', 'sms', or 'all'
+  * `location`: country
+  * `specialization`: not empty if consultant
+  * `type`: 'patient', 'admin', or 'consultant'
 
 ### Update User Details
 ```
@@ -111,6 +116,7 @@ POST /user/update
 | `nationality`     | `string` | User's nationality
 | `date_of_birth`   | `string` | Date of Birth, in `YYYY-MM-DD` format.
 | `notification`    | `string` | Notification preference: "`local`", "`email`", "`sms`", or "`all`"
+| `location`        | `string` | User's country location
 | `session_id`      | `string` | Session id, returned from `/user/login`
 
 #### Return
@@ -152,11 +158,11 @@ POST /appointment/new
 
 #### Return
 * `status`: `0` on success, `-1` otherwise
-* `message`: array of success/error messages
+* `message`: array of error messages; OR object containing success message and ID of recently inserted row.
 
 ### Get appointment's attachment
 ```
-GET /appointment/attachment/[i:id]
+REQUEST /appointment/attachment/[i:id]
 ```
 
 #### Parameters
@@ -165,10 +171,8 @@ GET /appointment/attachment/[i:id]
 | `id`              | `integer` | Appointment id.
 
 #### Return
-* On success, image stream; **NOTE:** there is no usual status/message return.
-* On error
-  * `status`: -1
-  * `message`: array of error/success messages
+* `status`: 0 on success, -1 otherwise
+* `message`: array of error messages; or base-64 encoded image
 
 ### Update Appointment Status (by Consultant)
 ```
@@ -241,6 +245,7 @@ List down appointments:
   * `consultant_name`
   * `date_time`
   * `health_issue`
+  * `attachment` (base64-encoded string of the image)
   * `type`
   * `referrer_name`
   * `referrer_clinic` 
@@ -284,7 +289,7 @@ POST /appointment/edit
 
 ### Get consultant's available time slot
 ```
-GET appointment/timeslot/[i:user_id]/[s:date]
+REQUEST appointment/timeslot/[i:user_id]/[s:date]
 ```
 
 #### Parameters
@@ -299,11 +304,14 @@ GET appointment/timeslot/[i:user_id]/[s:date]
 
 ### Get list of consultant
 ```
-GET /user/consultant
+REQUEST /user/consultant
 ```
 
 #### Parameters
-none
+
+| Name              | Type   | Description
+| ----------------- | ------ | -----------
+| `location`        | `string` | (optional) Consultant's country location
 
 #### Return
 * `status`: `0` on success, `-1` otherwise
